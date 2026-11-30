@@ -1,0 +1,39 @@
+# Keil MDK 编译产物与本地调试状态
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.map
+*.htm
+*.lnp
+*.lst
+*.dep
+*.iex
+*.tra
+*.__i
+*.uvguix.*
+*.uvoptx
+*.scvd
+!EventRecorderStub.scvd
+DebugConfig/
+firmware/FOC_Motor_Control/MDK-ARM/FOC_Motor_Control/
+firmware/FOC_Motor_Control/MDK-ARM/*.log
+firmware/FOC_Motor_Control/.mxproject
+
+# MATLAB / Simulink 生成缓存与临时产物
+slprj/
+*_ert_rtw/
+*.slxc
+*.autosave
+*.exe
+*.obj
+*.mat
+
+# 编辑器与操作系统临时文件
+.vscode/
+Thumbs.db
+.DS_Store
+*.bak
+*.tmp
