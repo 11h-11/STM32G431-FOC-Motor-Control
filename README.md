@@ -16,6 +16,7 @@
 ## 目录
 
 - [系统整体架构](#系统整体架构)
+- [仿真与真机实测展示](#仿真与真机实测展示)
 - [核心技术亮点](#核心技术亮点)
 - [上电全自动标定与运行状态机](#上电全自动标定与运行状态机)
 - [五阶段控制算法演进](#五阶段控制算法演进)
@@ -47,6 +48,33 @@ flowchart LR
     CMD --> FOC
     CMD -->|"0x0E 保存 / 上电校验加载"| FLASH["内部 Flash Page 63 (0x0801F800)"]
 ```
+
+---
+
+## 仿真与真机实测展示
+
+### 1. MATLAB / Simulink MBD 分层建模
+
+| 顶层闭环仿真模型（`FOCMODE`） | 双速率控制与有无感融合调度（`FOC_Mode`） |
+| :---: | :---: |
+| ![Simulink 顶层闭环仿真模型](docs/images/simulink_top_focmode.png) | ![Simulink 双闭环与有无感融合架构](docs/images/simulink_foc_dual_loop.png) |
+| 集成控制器 `FOC_Mode`、`Average-Value Inverter` 与 `Surface Mount PMSM` 表贴永磁同步电机完整闭环仿真 | 1 kHz 速度环 `Speedloop` + 10 kHz 电流环 `Currloop` 双速率触发，通过 `HallState` 在 `HALLSpeed` 与观测器转速间在线切换 |
+
+![Simulink 电流环与双无感观测器内部结构](docs/images/simulink_currloop_observers.png)
+*`Currloop` 核心内部结构：左上为 Stateflow 状态机 `Chart` 与多阶段切换逻辑（切入闭环后按 `HallState` 融合有感/无感电角度），左下完成 `Clark -> Park -> PI_Controller -> AntiPark -> SVPWM` 变换，右侧并行设计非线性磁链观测器 `FluxObserver` 与滑模观测器 `SMO1`。*
+
+### 2. Simulink 闭环调速与双向阶跃仿真
+
+![Simulink 双向阶跃调速仿真波形](docs/images/simulink_scope_speed_reverse.png)
+*闭环启动与正反转动态响应仿真（`0 ~ 10 s`）：`0 ~ 3 s` 开环斜坡升速至 `600 rpm` → `3 s` 切入无感闭环并稳态跟踪 `600 rpm` → `4 s` 阶跃加速至 `1000 rpm` → `6 s` 阶跃反转至 `-600 rpm`，无明显超调且快速收敛。*
+
+### 3. 真机 VOFA+ 实时监控与正反转闭环实测
+
+![VOFA+ 上位机界面与起转稳态实测](docs/images/vofa_startup_dashboard.jpg)
+*`VOFA+ 1.3.10` JustFloat `921600 bps` 10 通道实时监控界面（`COM7`）：完整捕获上电开环爬坡切闭环并稳定锁定 `+600 rpm` 过程（实测 `I3 = 589.15 rpm` 跟随 `I4 = 600.00 rpm`，`Id = -0.006 A`，母线电压 `I8 = 24.48 V`，状态码 `I9 = 14.0`）。*
+
+![VOFA+ 真机正反转双向闭环实测波形](docs/images/vofa_closed_loop_bidirectional.png)
+*真机连续启停与正反转切换实测：静止起转 → 稳态 `+600 rpm` → 反转 `-600 rpm` → 再次切换回 `+600 rpm`，双向换向收敛干脆，稳态跟踪精度高（`I3 = 592.05 rpm` vs `I4 = 600.00 rpm`，`Id = 0.0595 A`，`Vbus = 24.48 V`）。*
 
 ---
 
@@ -224,6 +252,8 @@ STM32G431-FOC-Motor-Control/
 │   ├── 03_Sensorless_SMO/
 │   ├── 04_Sensorless_FluxObserver/
 │   └── 05_Hybrid_Fusion/
+├── docs/
+│   └── images/                            # Simulink 架构图、仿真与 VOFA+ 实测波形图
 ├── .gitignore
 ├── LICENSE
 └── README.md
